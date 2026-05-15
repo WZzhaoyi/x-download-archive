@@ -1,0 +1,10 @@
+# Dev-only artifacts (design docs, DOM samples, debug logs).
+# Kept locally for reference; not part of the published userscript.
+docs/
+
+# OS / editor noise
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.log
