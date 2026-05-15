@@ -6,7 +6,27 @@
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
 2. Open [`x-download-archive.user.js`](./x-download-archive.user.js) → click **Raw** → confirm install.
-3. Visit any tweet on `x.com` / `twitter.com`. Hover over the tweet — a small archive button appears next to the avatar. Click it.
+3. Visit any tweet on `x.com` / `twitter.com`. Hover over the tweet — a small archive button appears next to the avatar. Click it to add the tweet to the queue, then click **Start** in the queue panel.
+
+## Queue
+
+Use the floating queue panel in the bottom-left corner:
+
+1. Click archive buttons on multiple tweets to add them to the queue. Duplicate tweet IDs are skipped.
+2. Click **Start** to download serially. You can keep adding tweets while the queue is running.
+
+The ZIP is grouped by author:
+
+```
+x_archive_{timestamp}.zip
+├── @screen_name/
+│   └── {screen_name}_{YYYYMMDD}_{HHmmss}_{tweetId}_{summary}/
+│       ├── metadata.json
+│       ├── {tweetId}_1.{ext}
+│       └── ...
+└── @another_user/
+    └── ...
+```
 
 ## What you get
 
