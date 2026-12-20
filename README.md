@@ -6,7 +6,7 @@
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
 2. Open [`x-download-archive.user.js`](./x-download-archive.user.js) → click **Raw** → confirm install.
-3. Visit any tweet on `x.com` / `twitter.com`. Hover over the tweet — a small archive button appears next to the avatar. Click it to add the tweet to the queue, then click **Start** in the queue panel.
+3. Visit any tweet on `x.com` / `twitter.com`. Hover over the tweet — a small archive button appears below the avatar. Click it to add the tweet to the queue, then click **Start** in the queue panel.
 
 ## Queue
 

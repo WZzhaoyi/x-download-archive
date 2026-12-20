@@ -2,7 +2,7 @@
 // @name              X Download Archive
 // @name:zh-CN        X 下载存档器
 // @namespace         https://github.com/WZzhaoyi
-// @version           0.2.0
+// @version           0.2.1
 // @description       One-click archive of any tweet on X / Twitter — text + structured metadata.json + original media, bundled into ZIP.
 // @description:zh-CN 一键归档 X / Twitter 推文：文本 + 结构化 metadata.json + 原始媒体，打包 zip 下载。
 // @author            wzzhaoyi <wzzhaoyi@outlook.com>
@@ -26,7 +26,7 @@
 // ---------------------------------------------------------------------- Config
 
 const CONFIG = {
-    SCRIPT_VERSION: "0.2.0",
+    SCRIPT_VERSION: "0.2.1",
     GRAPHQL_QUERY_ID: "zAz9764BcLZOJ0JU2wrd1A", // TweetResultByRestId
     GUEST_BEARER:
         "Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D" +
@@ -1221,20 +1221,32 @@ async function archiveTweet(tweetId, button) {
 }
 
 // ============================================================================
-//  Injector — overlay one Button per tweet, top-right of the article
+//  Injector — overlay one Button below each tweet's avatar
 // ============================================================================
 
 const Injector = {
+    AVATAR_SELECTORS: [
+        '[data-post-avatar="true"]',
+        '[data-testid="Tweet-User-Avatar"]',
+    ],
+    TIME_LINK_SELECTORS: [
+        'a[id$="-time"]',
+        'time',
+    ],
+
     scan() {
-        const articles = document.querySelectorAll(
-            'article[data-testid="tweet"]:not([data-xda-attached])'
-        );
+        const articles = document.querySelectorAll("article");
         for (const article of articles) {
+            if (article.parentElement?.closest("article")) continue;
             const tweetId = Injector._tweetIdOf(article);
             if (!tweetId) continue;
+
+            const attachedId = article.getAttribute("data-xda-attached");
+            const existing = article.querySelector(":scope > ." + CONFIG.BUTTON_CLASS);
+            if (existing && attachedId === tweetId) continue;
+            existing?.remove();
             article.setAttribute("data-xda-attached", tweetId);
 
-            // Make the article a positioning context for the absolute overlay.
             if (getComputedStyle(article).position === "static") {
                 article.style.position = "relative";
             }
@@ -1249,27 +1261,43 @@ const Injector = {
     },
 
     _positionBelowAvatar(btnEl, article) {
-        const avatar = article.querySelector('[data-testid="Tweet-User-Avatar"]');
+        const avatar = Injector._avatarOf(article);
         if (avatar && avatar.offsetWidth > 0) {
             const articleRect = article.getBoundingClientRect();
             const avatarRect  = avatar.getBoundingClientRect();
-            const buttonW     = 28; // matches CSS width
-            // Centre the button on the avatar's vertical centre line, then
-            // drop it below the avatar with a small gap.
+            const buttonW     = 28;
             const left = avatarRect.left   - articleRect.left + (avatarRect.width  - buttonW) / 2;
             const top  = avatarRect.bottom - articleRect.top + 12;
             btnEl.style.left = `${Math.max(0, left)}px`;
             btnEl.style.top  = `${top}px`;
         } else {
-            btnEl.style.left = "16px";
-            btnEl.style.top  = "60px";
+            btnEl.style.left = "6px";
+            btnEl.style.top  = "52px";
         }
     },
 
+    _avatarOf(article) {
+        for (const selector of Injector.AVATAR_SELECTORS) {
+            const el = article.querySelector(selector);
+            if (el) return el;
+        }
+        return null;
+    },
+
     _tweetIdOf(article) {
-        const timeLink = article.querySelector("time")?.closest('a[href*="/status/"]');
-        const m = timeLink?.getAttribute("href")?.match(/\/status\/(\d+)/);
-        return m ? m[1] : null;
+        const candidates = [];
+        for (const selector of Injector.TIME_LINK_SELECTORS) {
+            const el = article.querySelector(selector);
+            if (!el) continue;
+            candidates.push(el.closest('a[href*="/status/"]') ?? el.querySelector?.('a[href*="/status/"]'));
+        }
+        candidates.push(...article.querySelectorAll('a[href*="/status/"]'));
+        for (const link of candidates) {
+            const href = link?.getAttribute?.("href");
+            const m = href?.match(/^\/([^/]+)\/status\/(\d+)\/?(?:\?.*)?$/);
+            if (m) return m[2];
+        }
+        return null;
     },
 };
 
@@ -1324,7 +1352,7 @@ function showSettings() {
 const STYLES = `
 /* ── Hover-reveal overlay button ─────────────────────────────────────────
  * don't hard-code top/left here so the rule stays valid
- * even when Twitter changes article padding / avatar size.
+ * even when X changes article padding / avatar size.
  */
 .${CONFIG.BUTTON_CLASS} {
     position: absolute;
@@ -1342,7 +1370,7 @@ const STYLES = `
     box-sizing: border-box;
     line-height: 0;
 }
-article[data-testid="tweet"]:hover > .${CONFIG.BUTTON_CLASS},
+article:hover > .${CONFIG.BUTTON_CLASS},
 .${CONFIG.BUTTON_CLASS}:focus,
 .${CONFIG.BUTTON_CLASS}.is-queued,
 .${CONFIG.BUTTON_CLASS}.is-busy,
